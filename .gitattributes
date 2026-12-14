@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.3mf  binary
+*.jpg  binary
+*.png  binary
+*.mp4  binary
+
+# Keep example G-code out of GitHub's language stats
+*.gcode linguist-documentation

@@ -1,86 +1,139 @@
-# ARACHNE Bridge
+<div align="center">
 
-**Experimental spiderweb bridging for FDM 3D printers. It ships as an OrcaSlicer plugin and a standalone G-code tool.**
+# 🕸️ ARACHNE Bridge
 
-![Standard bridging vs ARACHNE bridging](media/comparison.jpg)
+**Spiderweb bridging for FDM 3D printers**
 
-Standard slicers bridge a circular opening with parallel strands. Each strand spans the full gap, so the long ones sag. ARACHNE replaces that one bridge feature with a spiderweb:
+An OrcaSlicer plugin and standalone G-code tool. It replaces sagging parallel bridge strands with a web of chords and rings that hop over each other.
 
-- **three offset rim-to-rim chords**, which form a small triangular hub instead of six diameters stacked at the center
-- **polygonal rings** whose vertices sit on those chords
-- **small extruding Z ramps** (0.10 mm by default) wherever a strand crosses one that is already printed, so the nozzle passes over it instead of dragging through it
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![OrcaSlicer 2.5.3](https://img.shields.io/badge/OrcaSlicer-2.5.3-orange)
+![Status: experimental](https://img.shields.io/badge/status-experimental-red)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-The result has a cleaner top surface and a tight web underneath, where standard bridging leaves sagging strands. Both parts in the photo above were printed with the same settings; only the bridge pattern differs.
+![Standard bridging (left) vs ARACHNE bridging (right)](docs/images/top-comparison.jpg)
 
-🎥 **Demo video:** [media/arachne-bridge-demo.mp4](media/arachne-bridge-demo.mp4)
+*Same model, same settings. Left: standard bridging. Right: ARACHNE.*
 
-> [!WARNING]
-> **This is experimental.** It does not guarantee bonding, safe clearance or better bridging. The script does not check the layers above or below, your firmware, machine limits, actual bead width or material behavior. Start with PLA, watch the first print, and stop if strands sag, drag or detach. Don't use it for TPU or for parts you can't afford to lose until you have tested it yourself.
+</div>
 
-## What's in here
+---
 
-| File | Purpose |
-| --- | --- |
-| [`ARACHNE_Bridge/arachne_bridge.py`](ARACHNE_Bridge/arachne_bridge.py) | Single-file OrcaSlicer plugin (docked preview panel + post-processing step) **and** standalone CLI. Standard library only. |
-| [`ARACHNE_Bridge/test_arachne.py`](ARACHNE_Bridge/test_arachne.py) | Unit tests that run on synthetic G-code |
-| [`ARACHNE_Bridge/ARACHNE_Circular_Bridge_10p4mm.3mf`](ARACHNE_Bridge/ARACHNE_Circular_Bridge_10p4mm.3mf) | Sample OrcaSlicer project with a 10.4 mm circular bridge |
-| [`ARACHNE_Bridge/sample_ARACHNE_PREVIEW_ONLY.gcode`](ARACHNE_Bridge/sample_ARACHNE_PREVIEW_ONLY.gcode) | Synthetic 12 mm web for OrcaSlicer's G-code viewer. **Preview only. Do not print.** |
-| [`ARACHNE_Bridge/sample_preview.svg`](ARACHNE_Bridge/sample_preview.svg) | Top-down view of the original bridge next to the ARACHNE web |
-| [`ARACHNE_Bridge/README.txt`](ARACHNE_Bridge/README.txt) | Full usage notes |
+## Results
 
-![Original bridge vs ARACHNE candidate](ARACHNE_Bridge/sample_preview.svg)
+The test piece is a 60 mm hexagonal plate on six 8 mm legs, with a **52 mm unsupported span**.
+
+<p align="center"><img src="docs/images/hexagon-test-piece.svg" alt="Hexagon test piece dimensions" width="420"></p>
+
+The underside shows the difference most clearly:
+
+| Standard bridging | ARACHNE bridging |
+| :---: | :---: |
+| ![Standard bridging underside with sagging strands](docs/images/underside-standard.jpg) | ![ARACHNE bridging underside with a spiderweb pattern](docs/images/underside-arachne.jpg) |
+| Long parallel strands sag and droop | Chords and rings form a tight web |
+
+From the side, the standard bridge (left) droops in the middle, while the ARACHNE bridge (right) stays flat:
+
+![Side view comparison](docs/images/side-comparison.jpg)
+
+🎥 **[Watch the demo video](docs/media/demo.mp4)**
+
+## How it works
+
+A standard slicer fills a bridge with parallel strands. Every strand spans the whole gap, and the long ones sag. ARACHNE rewrites that single bridge feature in the exported G-code:
+
+1. **Three offset rim-to-rim chords** form a small triangular hub instead of six diameters piled up at the center.
+2. **Polygonal rings** are anchored on those chords, so every ring segment is supported at both ends.
+3. **Extruding Z ramps** lift the nozzle about 0.10 mm over each strand that is already printed, so it passes over the strand instead of dragging through it.
+4. The original Z height and feed rate are restored afterwards. **Every other feature and layer stays exactly as the slicer exported it.**
+
+<div align="center">
+
+![Toolpath in OrcaSlicer's preview](docs/images/orca-preview.png)
+
+*The hexagon test piece's web toolpath in OrcaSlicer's preview.*
+
+</div>
+
+Safety checks are built in. The script refuses unless the G-code uses absolute XYZ, relative extrusion, metric units and unretracted filament at a constant bridge Z. The web must use no more filament than the original bridge, and a strand is never stacked on top of one that is already raised.
 
 ## Quick start
 
-### Preview it in OrcaSlicer (plugin)
+### Option 1: OrcaSlicer plugin (preview)
 
-1. In OrcaSlicer 2.5.3, open **Plugins → Install local plugin** and choose `arachne_bridge.py`.
-2. Activate the plugin. When it asks, let it read OrcaSlicer's temporary model folder.
-3. Open `ARACHNE_Circular_Bridge_10p4mm.3mf` and click **Slice Plate**. The **ARACHNE Bridge Preview** panel shows the web. Use the slider to follow the move order and toggle **Tilted** to see the Z ramps.
+1. In **OrcaSlicer 2.5.3**, go to **Plugins → Install local plugin** and select [`arachne_bridge.py`](arachne_bridge.py).
+2. Activate it. When it asks, let it read OrcaSlicer's temporary model folder.
+3. Open [`examples/circular-10mm/circular-bridge-10.4mm.3mf`](examples/circular-10mm/circular-bridge-10.4mm.3mf) and click **Slice Plate**.
+4. The **ARACHNE Bridge Preview** panel docks beside the workspace. Scrub the move order, tilt the view to see the Z ramps, and toggle travel moves on or off.
 
-The built-in post-processing step ships in **report-only mode** (`APPLY = False`). It never changes your G-code unless you edit the script yourself.
+The plugin's post-processing step ships in **report-only mode** (`APPLY = False`), so it never changes your G-code on its own.
 
-### Standalone CLI
+### Option 2: Command line
 
-Requires Python 3.10+. Export your G-code with relative extrusion (M83), absolute XYZ (G90) and a 0.20 mm layer height. Your model needs a circular opening about 10–15 mm across with a fully supported rim.
+Requires Python 3.10+ and nothing else. Export your G-code with `M83`, `G90` and a 0.20 mm layer height.
 
-Export a file you can view in OrcaSlicer (do not print it):
+To export a G-code file that is safe to view in OrcaSlicer (do not print it):
 
 ```powershell
-py -3 arachne_bridge.py "C:\path\test.gcode" --orca-preview "C:\path\test_ARACHNE_PREVIEW_ONLY.gcode"
+py -3 arachne_bridge.py "C:\path\test.gcode" --orca-preview "C:\path\test_PREVIEW_ONLY.gcode"
 ```
 
-Draw a top-down SVG comparison:
+To draw a top-down SVG comparing the original bridge and the web:
 
 ```powershell
 py -3 arachne_bridge.py "C:\path\test.gcode" --preview web.svg
 ```
 
-Write an experimental printable copy. Run this only after you have checked the rim, the Z height and the clearance for the next layer:
+To write an experimental printable copy, use this only after you have reviewed the previous layer, the rim and the clearance:
 
 ```powershell
-py -3 arachne_bridge.py "C:\path\test.gcode" --bridge 1 --z 5.0 --confirm-full-rim --apply --output "C:\path\test_WEB.gcode" --lift 0.10
+py -3 arachne_bridge.py "C:\path\test.gcode" --bridge 1 --z 5.0 --confirm-full-rim --apply --output "C:\path\test_WEB.gcode"
 ```
 
-Other options: `--bridge N` picks which bridge feature to change, and `--lift 0.05–0.12` sets the crossing height. See [`README.txt`](ARACHNE_Bridge/README.txt) for the full workflow.
+📖 The full walkthrough and all options are in **[docs/USAGE.md](docs/USAGE.md)**.
 
-## How it works
+![Original bridge vs ARACHNE candidate, top-down](docs/images/web-pattern-preview.svg)
 
-1. **Find the bridge.** The script locates the Nth bridge feature in the G-code and checks that it is G90/M83, metric, unretracted, at a constant Z and made of parallel strands.
-2. **Infer the rim.** It takes the convex hull of the strand endpoints and rejects anything that isn't a near-circular opening 5–18 mm across.
-3. **Plan the web.** It lays out three offset chords plus rings at a 1.2 mm pitch. The web must use no more filament than the original bridge.
-4. **Raise the crossings.** Wherever a strand crosses an earlier one, it gets a continuous Z ramp: 0.80 mm up, a flat crest, then 0.80 mm down, extruding the whole way, at 10 mm/s or slower. A crossing on top of a strand that is already raised is rejected.
-5. **Splice it back in.** The script swaps in the new moves, then restores the original Z and feed rate. Every other feature and layer stays exactly as exported.
+## Repository layout
 
-It does not detect every opening automatically, solve for collisions, or change fan or temperature settings.
+```
+arachne-bridge/
+├── arachne_bridge.py        # OrcaSlicer plugin + CLI (single file, standard library only)
+├── tests/
+│   └── test_arachne_bridge.py
+├── examples/
+│   ├── circular-10mm/       # Sample 3MF project + G-code for viewing only
+│   └── hexagon-52mm/        # G-code used for the printed test pieces above
+└── docs/
+    ├── USAGE.md             # Full usage guide
+    ├── images/
+    └── media/demo.mp4
+```
+
+### Examples
+
+| File | What it is |
+| --- | --- |
+| [`circular-bridge-10.4mm.3mf`](examples/circular-10mm/circular-bridge-10.4mm.3mf) | OrcaSlicer project with a 10.4 mm circular bridge, for trying the plugin |
+| [`circular-web-12mm_PREVIEW_ONLY.gcode`](examples/circular-10mm/circular-web-12mm_PREVIEW_ONLY.gcode) | Synthetic web you can drag into OrcaSlicer's G-code viewer. **Do not print.** |
+| [`hexagon-52mm_v0.5_EXPERIMENTAL_K1-Max.gcode`](examples/hexagon-52mm/hexagon-52mm_v0.5_EXPERIMENTAL_K1-Max.gcode) | The full print file for the hexagon test piece in the photos. Sliced for a **Creality K1 Max** with an experimental v0.5 hexagonal web. Review it before printing on any other machine. |
+
+## ⚠️ Safety and limitations
+
+This is an **experimental** tool that rewrites G-code. Treat its output the way you would treat hand-edited G-code.
+
+- It does not guarantee bonding, clearance for the next layer, or better bridging on your setup.
+- It does not check your firmware, machine limits, actual bead width or material behavior.
+- The v0.4 script handles one **near-circular opening, 5–18 mm across**, per run.
+- **Start with PLA** and watch the first print. Stop if strands sag, drag or detach.
+- Don't use it for TPU or for parts you can't afford to lose until you have tested it yourself.
 
 ## Running the tests
 
 ```powershell
-cd ARACHNE_Bridge
-py -3 -m unittest -v
+py -3 -m unittest discover -s tests -v
 ```
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Derek

@@ -1,6 +1,5 @@
-# Original full-size media (compressed copies live in media/)
-/20261204_003726.mp4
-/1796368563090.jpg
+# Full-size originals (web-sized copies live in docs/)
+/_originals/
 
 # Python
 __pycache__/
