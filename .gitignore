@@ -1,0 +1,16 @@
+# Original full-size media (compressed copies live in media/)
+/20261204_003726.mp4
+/1796368563090.jpg
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated output
+*_WEB.gcode
+web.svg
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
